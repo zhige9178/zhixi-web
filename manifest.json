@@ -1,0 +1,15 @@
+{
+  "name": "知隙",
+  "short_name": "知隙",
+  "description": "给七年级的学习软件：做题、看小说、抽奖",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F1EE",
+  "theme_color": "#F4F1EE",
+  "lang": "zh-CN",
+  "icons": [
+    {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
