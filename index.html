@@ -385,6 +385,36 @@ body.dark .syn-opt{border-color:rgba(244,241,238,.1)}
   background:rgba(196,120,58,.12);color:#8A5A32;font-size:13.5px;line-height:1.6;font-weight:400}
 body.dark .syn-note{background:rgba(196,120,58,.2);color:#E0A46E}
 
+
+
+
+/* 选脸 */
+.face-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.face-pick{display:flex;flex-direction:column;align-items:center;gap:4px;
+  background:none;border:none;padding:0;font-family:inherit}
+.face-pick img{width:100%;aspect-ratio:1/1;border-radius:50%;display:block}
+.face-pick span{font-size:12.5px;color:var(--ink);font-weight:600;margin-top:2px}
+.face-pick em{font-size:10.5px;color:var(--ink-2);font-style:normal;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+
+/* 照考卷出题 */
+.paper-q{padding:12px 0;border-bottom:1px solid rgba(61,58,56,.06);font-size:14.5px;line-height:1.75}
+.paper-q:last-of-type{border-bottom:none}
+.paper-o{margin:6px 0 0 20px;color:var(--ink-2);font-size:13.5px;line-height:1.9}
+.paper-a{margin-top:6px;font-size:13px;color:#5E8A62;font-weight:600}
+.paper-x{margin-top:4px;font-size:12.5px;color:var(--ink-2);line-height:1.7}
+
+/* 翻课本 */
+.bk-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.bk-t{font-size:16px;font-weight:600}
+.bk-sub{font-size:12.5px;color:var(--ink-2)}
+.bk-view{border-radius:12px;overflow:hidden;background:#fff;max-height:62vh;overflow-y:auto;
+  border:1px solid rgba(61,58,56,.08)}
+.bk-view img{width:100%;display:block}
+.bk-none{padding:40px 20px;text-align:center;color:var(--ink-2);font-size:14px}
+.bk-nav{display:flex;gap:8px;margin-top:12px}
+.bk-nav .mini-btn{flex:1}
+
 /* AI 导师人设 */
 .tp-row{display:flex;align-items:center;gap:12px;margin-top:4px}
 .tp-av{box-sizing:border-box;width:56px;height:56px;aspect-ratio:1/1;
@@ -1026,28 +1056,13 @@ body.dark .tag.s3{color:#E8C0A0}body.dark .tag.s4{color:#B4CCB6}
 .help-fab[hidden]{display:none}
 
 /* iOS 全屏适配 */
-html,body{
-  overscroll-behavior:none;
-  -webkit-overflow-scrolling:touch;
-  height:100%;
-}
+html,body{overscroll-behavior:none;-webkit-overflow-scrolling:touch;height:100%}
 body{position:fixed;inset:0;overflow:hidden}
-#app{height:100%;overflow-y:auto;overflow-x:hidden;
-  -webkit-overflow-scrolling:touch;
-  overscroll-behavior-y:contain}
-/* 长按不弹系统菜单（按钮区域） */
-button,.tool,.seg-item,.tab-item,.play-card,.mini-btn,.pin-key{
-  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
-}
-/* 输入框聚焦时不自动放大（iOS 会放大到 16px 以下） */
+#app{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+button,.tool,.seg-item,.tab-item,.play-card,.mini-btn,.pin-key{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 input,textarea,select{font-size:16px}
-@media screen and (max-width:400px){
-  .ans-input{font-size:16px}
-}
-/* 状态栏区域不被内容压住 */
 @supports(padding:max(0px)){
   #tabbar{padding-bottom:max(env(safe-area-inset-bottom),0px)}
-  .sheet{padding-bottom:calc(24px + max(env(safe-area-inset-bottom),0px))}
 }
 
 </style>
@@ -1096,7 +1111,8 @@ input,textarea,select{font-size:16px}
     <div class="hintbar" id="homeHint" hidden></div>
     <div class="play"><button class="play-card gold" onclick="go('peak')"><span class="pl-ic c-gold"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg></span><span class="pl-t">巅峰赛</span><span class="pl-d">赢一把 +2 分</span></button><button class="play-card rose" onclick="go('pool')"><span class="pl-ic c-rose"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg></span><span class="pl-t">抽奖</span><span class="pl-d">换下一章</span></button><button class="play-card indigo" onclick="go('read')"><span class="pl-ic c-indigo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span class="pl-t">看小说</span><span class="pl-d">读完这几页</span></button><button class="play-card pink" onclick="go('talk')"><span class="pl-ic c-rose"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span><span class="pl-t">聊天</span><span class="pl-d">找人说两句</span></button></div>
     <div id="homeMine"></div>
-    <div class="tools"><button class="tool" onclick="go('learn')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg><span class="tl-t">进度</span></button><button class="tool" onclick="go('add')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span class="tl-t">错题</span></button><button class="tool" onclick="go('weak')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span class="tl-t">漏洞</span></button><button class="tool" id="moreBtn" onclick="openMore()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg><span class="tl-t">更多</span></button></div>
+    <div class="tools"><button class="tool" onclick="go('learn')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg><span class="tl-t">进度</span></button><button class="tool" onclick="go('add')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span class="tl-t">错题</span></button><button class="tool" onclick="go('weak')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span class="tl-t">漏洞</span></button><button class="tool" onclick="openPaperStyle()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg><span class="tl-t">样卷</span></button>
+<button class="tool" id="moreBtn" onclick="openMore()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg><span class="tl-t">更多</span></button></div>
     <div class="foot" style="margin-top:auto;padding-top:18px">
       <button class="btn-primary" id="startBtn" onclick="startTasks()">开始</button>
     </div>
@@ -1129,6 +1145,7 @@ input,textarea,select{font-size:16px}
     <div class="foot" style="margin-top:auto">
       <button class="btn-primary" id="submitBtn" onclick="submitAnswer()">对一下</button>
       <button class="btn-ghost" id="dunnoBtn" onclick="openStep(2)">这题我不会</button>
+      <button class="btn-ghost" id="bookBtn" onclick="openBookOfQ()">看课本</button>
     </div>
   </section>
 
@@ -1152,7 +1169,7 @@ input,textarea,select{font-size:16px}
   <section class="screen" id="s-chat">
     <div class="chat-top">
       <button class="ib" onclick="closeChat()">←</button>
-      <img class="chat-av" id="chatAv" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+      <img class="chat-av" id="chatAv" alt="">
       <div class="chat-who"><div class="chat-nm" id="chatNm"></div>
         <div class="chat-sub" id="chatSub"></div></div>
       <button class="ib" onclick="sendRedPacket()" title="发红包">🧧</button>
@@ -1929,6 +1946,138 @@ function renderHome(){
 
 
 
+
+
+
+
+/* 选一张现成的脸，或者上传自己的 */
+function pickFaceOrUpload(){
+  var ids=Object.keys(FACES);
+  var html='<div class="bk-head"><span class="bk-t">给她一张脸</span>'+
+           '<span class="bk-sub">点一个，或者上传</span></div>'+
+           '<div class="face-grid">';
+  ids.forEach(function(id){
+    var f=FACES[id];
+    html += '<button class="face-pick" onclick="chooseFace(\''+id+'\')">'+
+      '<img src="'+faceSrc(id,"idle")+'" alt="">'+
+      '<span>'+esc(f.n)+'</span>'+
+      '<em>'+esc(f.book)+'</em></button>';
+  });
+  html += '</div><div style="display:flex;gap:8px;margin-top:12px">'+
+    '<button class="mini-btn" style="flex:1" onclick="closeSheet();pickCharAvatar()">上传自己的图</button>'+
+    '<button class="mini-btn" onclick="closeSheet()">都不要</button></div>';
+  openSheet(html);
+}
+function chooseFace(id){
+  charDraft.faceId=id;
+  charDraft.avatar="";
+  closeSheet();
+  finishChar();
+}
+function finishChar(){
+  const p=parentConf();
+  p.chars.push({
+    id:"c"+Date.now(),
+    name:charDraft.name,
+    persona:charDraft.persona,
+    avatar:charDraft.avatar||"",
+    faceId:charDraft.faceId||"",
+    req:charDraft.req||{score:85}
+  });
+  save();
+  renderParent();
+  toast("建好了");
+}
+
+/* ============ 角色表情（几何头像，按 8 部书配色） ============ */
+var FACES={
+  huyi:{n:"胡八一",book:"鬼吹灯",c:"#8B6F47"},
+  wuxie:{n:"吴邪",book:"盗墓笔记",c:"#4A6B5A"},
+  luyan:{n:"陆言",book:"我在惊悚游戏里封神",c:"#7A2E2E"},
+  linqiu:{n:"林秋石",book:"死亡万花筒",c:"#5B5570"},
+  shenqing:{n:"沈清秋",book:"人渣反派自救系统",c:"#8FA6B0"},
+  weiwuxian:{n:"魏无羡",book:"魔道祖师",c:"#3A3338"},
+  xielian:{n:"谢怜",book:"天官赐福",c:"#C9A961"},
+  lumingfei:{n:"路明非",book:"龙族",c:"#6B8AA8"}
+};
+function faceSrc(cid, mood){
+  mood = mood || "idle";
+  if(!FACES[cid]) return "";
+  return "faces/"+cid+"_"+mood+".svg";
+}
+/* 从 AI 回复里读情绪词，切表情 */
+function moodOf(text){
+  var t = String(text||"");
+  if(/[哈嘿嘻]|开心|高兴|好开心|好呀|当然啦/.test(t)) return "happy";
+  if(/害羞|脸红|别说了|讨厌|不好意思|那个…/.test(t)) return "shy";
+  if(/哼|冷淡|不想|随便|算了|无所谓|别问/.test(t)) return "cold";
+  return "idle";
+}
+/* 换聊天页的头像 */
+function paintCharFace(mood){
+  var img = document.getElementById("chatAv");
+  if(!img) return;
+  var c = curChar;
+  if(!c) return;
+  var cid = c.faceId || "";
+  if(cid && FACES[cid]){
+    img.src = faceSrc(cid, mood||"idle");
+    img.hidden = false;
+  } else if(c.avatar){
+    img.src = c.avatar;
+    img.hidden = false;
+  } else {
+    img.hidden = true;
+  }
+}
+
+/* ============ 翻课本 ============ */
+var BOOK_OFFSET = {math:7, en:7, cn:7};   // 图片序号 = 课本页码 + 偏移
+var bookPageNo = 0;
+
+function topicOfQ(q){
+  if(!q) return null;
+  return (ZX.topics||[]).filter(function(t){ return t.id===q.t; })[0] || null;
+}
+function bookImgSrc(sub, page){
+  var off = BOOK_OFFSET[sub]!==undefined ? BOOK_OFFSET[sub] : 7;
+  var n = page + off;
+  return "books/"+sub+"/"+String(n).padStart(3,"0")+".webp";
+}
+function openBookAt(page, sub){
+  var t = topicOfQ(curQ ? curQ() : null);
+  var s = sub || (t ? t.sub : curSubject());
+  bookPageNo = page;
+  paintBook(s);
+}
+function paintBook(sub){
+  var src = bookImgSrc(sub, bookPageNo);
+  var title = (sub==="math"?"数学":sub==="en"?"英语":"语文");
+  openSheet(
+    '<div class="bk-head">'+
+      '<span class="bk-t">'+title+' · 第 '+bookPageNo+' 页</span>'+
+      '<span class="bk-sub">课本原文</span>'+
+    '</div>'+
+    '<div class="bk-view"><img id="bkImg" src="'+src+'" alt="第'+bookPageNo+'页" '+
+      'onerror="this.parentNode.innerHTML=\'<div class=&quot;bk-none&quot;>这一页还没下载</div>\'"></div>'+
+    '<div class="bk-nav">'+
+      '<button class="mini-btn" onclick="bookStep(-1)">上一页</button>'+
+      '<button class="mini-btn" onclick="bookStep(1)">下一页</button>'+
+      '<button class="mini-btn" onclick="closeSheet()">关上</button>'+
+    '</div>'
+  );
+  window.__bookSub = sub;
+}
+function bookStep(d){
+  bookPageNo = Math.max(1, bookPageNo + d);
+  paintBook(window.__bookSub||"math");
+}
+/* 从当前这道题翻到课本对应页 */
+function openBookOfQ(){
+  var t = topicOfQ(curQ && curQ());
+  if(!t || !t.p){ toast("这道题还没标课本页码"); return; }
+  openBookAt(t.p, t.sub);
+}
 
 /* ============ AI 出题（需要 key，没 key 就只用题库） ============ */
 var aiPending=null;
@@ -5002,8 +5151,16 @@ function openChat(id){
   if(!c) return;
   curChar=c;
   document.getElementById("chatNm").textContent=c.name;
-  const av=document.getElementById("chatAv");
-  if(c.avatar){ av.src=c.avatar; av.style.display=""; } else { av.style.display="none"; }
+  // 头像：优先用选好的脸，其次用上传的图
+  if(c.faceId && FACES[c.faceId]){
+    paintCharFace("idle");
+  } else {
+    const av=document.getElementById("chatAv");
+    if(av){
+      if(c.avatar){ av.src=c.avatar; av.hidden=false; }
+      else { av.hidden=true; }
+    }
+  }
   const t=talkOf(id);
   document.getElementById("chatSub").textContent="好感 "+Math.round(t.aff)+"　聊过 "+t.msgs.length+" 句";
   go("chat");
@@ -5014,7 +5171,8 @@ function openChat(id){
 }
 
 function renderChat(){
-  if(!curChar){ go("talk"); renderTalk(); return; }   // 没有角色就回列表，别崩
+  if(!curChar){ go("talk"); renderTalk(); return; }
+  paintCharFace("idle");   // 没有角色就回列表，别崩
   const t=talkOf(curChar.id);
   const box=document.getElementById("chatBody");
   if(!t.msgs.length){
@@ -5129,6 +5287,12 @@ function sendChat(){
     if(!reply){ reply="……刚才走神了，你再说一遍？"; }
     reply=cleanAI(reply);
     pushMsg("them", reply, cid);
+    // 按回复内容切表情，两秒后回正常
+    if(curChar && curChar.id===cid){
+      paintCharFace(moodOf(reply));
+      clearTimeout(window.__faceBack);
+      window.__faceBack=setTimeout(function(){ paintCharFace("idle"); }, 2600);
+    }
     if(needGuard(txt)){
       setTimeout(function(){ pushMsg("sys","这件事要和妈妈说一声。她知道了才能帮你。", cid); }, 500);
     }
@@ -5305,6 +5469,95 @@ function paintPin(){
 }
 
 
+
+/* ============ 照考卷风格出题（上传一份考卷，生成同风格练习题） ============ */
+var paperStyle = "";
+
+function openPaperStyle(){
+  openSheet(
+    '<div class="bk-head"><span class="bk-t">照考卷出题</span><span class="bk-sub">给 AI 一份样卷</span></div>'+
+    '<p class="muted" style="font-size:13.5px;line-height:1.7;margin:8px 0 12px">'+
+      '把老师发的考卷内容粘进来（题目文字就行，图不用）。AI 会照着它的出法，再出几道同类型的。</p>'+
+    '<textarea id="paperIn" class="ans-input" style="min-height:150px;font-size:13.5px;width:100%;'+
+      'padding:12px;line-height:1.7" placeholder="粘贴考卷内容…"></textarea>'+
+    '<div style="display:flex;gap:8px;margin-top:12px">'+
+      '<button class="mini-btn" style="flex:1" onclick="genByPaper()">照着出 3 道</button>'+
+      '<button class="mini-btn" onclick="closeSheet()">算了</button>'+
+    '</div>'+
+    (paperStyle? '<div class="bk-sub" style="margin-top:10px">上次记下的风格：'+esc(paperStyle.slice(0,60))+'…</div>' : '')
+  );
+}
+
+function genByPaper(){
+  if(!aiReady()){ toast("要 AI 才能照着出题，先去设置填 key"); return; }
+  var el=document.getElementById("paperIn");
+  var src=(el&&el.value||"").trim();
+  if(src.length<40){ toast("太短了，多粘几道题"); return; }
+
+  var sub=curSubject();
+  var subName=sub==="math"?"数学":sub==="en"?"英语":sub==="cn"?"语文":"数学";
+  var prompt =
+"下面是一份"+subName+"考卷。请分析它的出题风格（题型、问法、难度、陷阱），"+
+"然后仿照它出 3 道**全新的**题目。\n\n"+
+"要求：\n"+
+"1. 只输出 JSON 数组，不要任何解释文字\n"+
+"2. 每道题形如：{ \"p\":\"题干\", \"a\":\"答案\", \"x\":\"讲解\", \"ty\":\"n\" 或 \"c\", \"o\":[ [\"A\",\"选项\"],... ] }\n"+
+"3. ty 为 n 是填空（只给 a），为 c 是选择（要给 o 和 a）\n"+
+"4. 数学题答案要是确定的数或式子，不能在题干里\"自动补全\"答案\n"+
+"5. 难度跟原卷一样，不要更难也不要更简单\n\n"+
+"考卷内容：\n"+src.slice(0,3000);
+
+  toast("正在分析风格…");
+  var body={model:"deepseek-chat", temperature:0.8, max_tokens:1400,
+    messages:[{role:"user", content:prompt}]};
+
+  aiPost("https://api.deepseek.com/chat/completions", JSON.stringify(body), function(txt){
+    try{
+      var o=JSON.parse(txt);
+      var raw=o.choices[0].message.content;
+      var m=raw.match(/\[[\s\S]*\]/);
+      if(!m){ toast("AI 没按格式回，再试一次"); return; }
+      var arr=JSON.parse(m[0]);
+      if(!arr.length){ toast("没出出来"); return; }
+      showPaperResult(arr);
+    }catch(e){ toast("解析失败，再试一次"); }
+  });
+}
+
+function showPaperResult(arr){
+  var html='<div class="bk-head"><span class="bk-t">照考卷出的 '+arr.length+' 道</span>'+
+           '<span class="bk-sub">点「练这套」直接做</span></div>';
+  arr.forEach(function(q,i){
+    html += '<div class="paper-q"><b>'+(i+1)+'.</b> '+esc(q.p||"")+
+      (q.ty==="c"&&q.o? '<div class="paper-o">'+q.o.map(function(x){return esc(x[0])+". "+esc(x[1]);}).join("<br>")+'</div>':'')+
+      '<div class="paper-a">答案：'+esc(String(q.a||""))+'</div>'+
+      (q.x? '<div class="paper-x">'+esc(q.x)+'</div>':'')+
+    '</div>';
+  });
+  html += '<div style="display:flex;gap:8px;margin-top:12px">'+
+    '<button class="mini-btn" style="flex:1" onclick="practicePaper()">练这套</button>'+
+    '<button class="mini-btn" onclick="closeSheet()">关上</button></div>';
+  openSheet(html);
+  window.__paperQs = arr;
+}
+
+function practicePaper(){
+  var arr = window.__paperQs || [];
+  if(!arr.length) return;
+  var sub=curSubject();
+  var qs=arr.map(function(q,i){
+    return {id:"paper_"+Date.now()+"_"+i, t:"__paper__", sub:sub,
+            d:"standard", ty:q.ty||"n", p:q.p, a:q.a, x:q.x||"", o:q.o};
+  });
+  session={
+    tasks:[{kind:"paper", tid:"__paper__", name:"照考卷出的题", label:"样卷", qs:qs}],
+    ti:0, qi:0, learned:[], born:Date.now(), sessionMs:0, wrongStreak:0, suspect:0
+  };
+  closeSheet();
+  go("quiz");
+  loadQuestion();
+}
+
 /* ============ AI 导师人设 ============ */
 function tutorPersona(){
   S.tp=S.tp||{name:"", style:"", rules:"", avatar:"", file:""};
@@ -5414,7 +5667,9 @@ function renderParent(){
   const chars=p.chars.length? p.chars.map(function(c,i){
     const ok=charUnlocked(c);
     return '<div class="char-card"><div class="char-top">'+
-      (c.avatar? '<img class="char-av" src="'+c.avatar+'">' : '<div class="char-av"></div>')+
+      (c.faceId&&FACES[c.faceId]
+        ? '<img class="char-av" src="'+faceSrc(c.faceId,"idle")+'">'
+        : (c.avatar? '<img class="char-av" src="'+c.avatar+'">' : '<div class="char-av"></div>'))+
       '<div style="flex:1;min-width:0"><div class="char-nm">'+esc(c.name)+'</div>'+
       '<div class="char-cond">'+esc(c.condText||"无解锁条件")+'</div></div>'+
       '<span class="char-tag'+(ok?"":" lock")+'">'+(ok?"已解锁":"未解锁")+'</span></div>'+
@@ -5547,7 +5802,7 @@ function addChar(){
         const n=parseInt(sc,10);
         if(isNaN(n)||n<0||n>150){ toast("分数不对"); return; }
         charDraft.req={score:n};
-        pickCharAvatar();
+        pickFaceOrUpload();
       });
     });
   });
@@ -5899,16 +6154,13 @@ var AI_KEY=(function(){ try{ return localStorage.getItem("zx_ai_key")||""; }catc
 function aiConf(){ return {key:AI_KEY, on:true}; }
 
 function paintAiKey(){
-  var el=document.getElementById("aiKeyInput");
-  var st=document.getElementById("aiKeyState");
-  var k="";
+  var el=document.getElementById("aiKeyInput"), st=document.getElementById("aiKeyState"), k="";
   try{ k=localStorage.getItem("zx_ai_key")||""; }catch(e){}
   if(el && k) el.value=k;
   if(st) st.textContent = k ? ("已存 "+k.slice(0,7)+"…") : "还没填";
 }
 function saveAiKey(){
-  var el=document.getElementById("aiKeyInput");
-  var v=(el&&el.value||"").trim();
+  var el=document.getElementById("aiKeyInput"), v=(el&&el.value||"").trim();
   if(!v){ toast("先粘贴 key"); return; }
   if(v.indexOf("sk-")!==0){ toast("key 一般以 sk- 开头"); return; }
   try{ localStorage.setItem("zx_ai_key", v); }catch(e){ toast("存不进去"); return; }
@@ -5916,8 +6168,7 @@ function saveAiKey(){
 }
 function clearAiKey(){
   try{ localStorage.removeItem("zx_ai_key"); }catch(e){}
-  AI_KEY="";
-  var el=document.getElementById("aiKeyInput"); if(el) el.value="";
+  AI_KEY=""; var el=document.getElementById("aiKeyInput"); if(el) el.value="";
   paintAiKey(); toast("清掉了");
 }
 
