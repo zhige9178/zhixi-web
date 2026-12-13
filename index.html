@@ -32,8 +32,8 @@ body{background:var(--bg);color:var(--ink);
   font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased;
   transition:background .2s,color .2s;overflow-x:hidden}
 body.perf-freeze *{animation:none!important;transition-duration:0s!important}
-#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;
-  padding:0 20px calc(20px + env(safe-area-inset-bottom))}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0px) 20px calc(20px + env(safe-area-inset-bottom))}
 
 .topbar{position:relative;z-index:20;display:flex;align-items:center;gap:8px;
   height:54px;margin:0 -20px;padding:0 12px 0 8px;
@@ -987,14 +987,14 @@ pre.backup{background:var(--surface);border-radius:14px;padding:12px;font-size:1
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:480px;margin:0 auto;
   background:var(--card);border-radius:24px 24px 0 0;padding:10px 22px calc(24px + env(safe-area-inset-bottom));
   box-shadow:0 -8px 40px rgba(61,58,56,.18);transform:translateY(105%);
-  transition:transform .28s cubic-bezier(.22,.9,.3,1);max-height:calc(100vh - 72px);overflow-y:auto;overscroll-behavior:contain}
+  transition:transform .28s cubic-bezier(.22,.9,.3,1);max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
 .sheet.open{transform:translateY(0)}
 /* 弹层打开时盖住背景，防止误触底部 Tab */
 body.sheet-open #tabbar{pointer-events:none;opacity:.35}
 body.sheet-open #app{pointer-events:none}
 body.sheet-open .sheet{pointer-events:auto}
 body.tabmode .sheet{bottom:calc(56px + env(safe-area-inset-bottom,0px));
-  border-radius:20px 20px 0 0;max-height:calc(100vh - 130px)}
+  border-radius:20px 20px 0 0;max-height:calc(100dvh - 130px)}
 body.tabmode .sheet.open{transform:translateY(0)}
 body.dark .sheet{background:#2A2726;box-shadow:0 -8px 40px rgba(0,0,0,.55)}
 body.dark .more-item{border-bottom-color:rgba(244,241,238,.08)}
@@ -1024,6 +1024,32 @@ body.dark .tag.s3{color:#E8C0A0}body.dark .tag.s4{color:#B4CCB6}
 @media(max-width:520px){.help-fab{right:20px}}
 .help-fab:active{transform:scale(.9)}
 .help-fab[hidden]{display:none}
+
+/* iOS 全屏适配 */
+html,body{
+  overscroll-behavior:none;
+  -webkit-overflow-scrolling:touch;
+  height:100%;
+}
+body{position:fixed;inset:0;overflow:hidden}
+#app{height:100%;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain}
+/* 长按不弹系统菜单（按钮区域） */
+button,.tool,.seg-item,.tab-item,.play-card,.mini-btn,.pin-key{
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+}
+/* 输入框聚焦时不自动放大（iOS 会放大到 16px 以下） */
+input,textarea,select{font-size:16px}
+@media screen and (max-width:400px){
+  .ans-input{font-size:16px}
+}
+/* 状态栏区域不被内容压住 */
+@supports(padding:max(0px)){
+  #tabbar{padding-bottom:max(env(safe-area-inset-bottom),0px)}
+  .sheet{padding-bottom:calc(24px + max(env(safe-area-inset-bottom),0px))}
+}
+
 </style>
 </head>
 <body>
