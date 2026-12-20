@@ -6166,7 +6166,7 @@ var EXAM_KIND={
   mid:   {n:20, min:25, name:"期中卷"},
   final: {n:25, min:35, name:"期末卷"}
 };
-var examTimer=null, examLeft=0, examLimit=0;
+var examTimer=null, examLeft=0, examLimit=0, examNextTimer=null;
 
 function examPick(kind, ch, n){
   const all=chapList();
@@ -6251,6 +6251,7 @@ function examAskSubmit(){
 
 function examFinish(timeout){
   stopExamTimer();
+  if(examNextTimer){ clearTimeout(examNextTimer); examNextTimer=null; }
   if(!session || !session.exam) return;
   const ex=session.exam;
   const pct=Math.round(ex.correct/Math.max(1,ex.total)*100);
@@ -7993,7 +7994,7 @@ function finishQuestion(ok,suspect,val,ms){
   if(S.log.length>800) S.log=S.log.slice(-800);
   save();
   if(inExam){
-    setTimeout(nextQuestion, ok?500:700);
+    examNextTimer=setTimeout(nextQuestion, ok?500:700);
   } else {
     setTimeout(()=>{ if(ok) nextQuestion(); else openStep(2); },ok?600:900);
   }
