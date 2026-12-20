@@ -1233,6 +1233,27 @@ input,textarea,select{font-size:16px}
     <div id="cnRdBody"></div>
   </section>
 
+  <section class="screen" id="s-listenhome">
+    <h1>英语听力</h1>
+    <p class="muted">听一句，选一个。可以重听、可以慢放。</p>
+    <div id="listenHomeBody" style="margin-top:16px"></div>
+  </section>
+
+  <section class="screen" id="s-listen">
+    <div id="listenBody"></div>
+  </section>
+
+  <section class="screen" id="s-zwhome">
+    <h1>作文批改</h1>
+    <p class="muted">写一篇，交上去看打分和三条改法。</p>
+    <div id="zwHomeBody" style="margin-top:16px"></div>
+  </section>
+
+  <section class="screen" id="s-zw">
+    <h1 style="font-size:20px;margin-bottom:14px">写作文</h1>
+    <div id="zwWriteBody"></div>
+  </section>
+
   <section class="screen" id="s-wrhome">
     <h1>雅思写作</h1>
     <p class="muted">写一篇，按四个维度打分。</p>
@@ -1553,6 +1574,7 @@ input,textarea,select{font-size:16px}
 <script src="syn.js"></script>
 <script src="read.js"></script>
 <script src="cnread.js"></script>
+<script src="listen.js"></script>
 <script src="guides.js"></script>
 <script src="web-bridge.js"></script>
 <script>
@@ -1848,6 +1870,8 @@ var RENDERERS={
   syn: renderSyn,
   chat: renderChat,
   wrhome: renderWrHome,
+  zwhome: renderZwHome,
+  listenhome: renderListenHome,
   rdhome: renderRdHome,
   cnrdhome: renderCnRdHome,
   synhome: renderSynHome,
@@ -3668,6 +3692,203 @@ function renderCnRdResult(){
   body.scrollTop=0;
 }
 
+/* ============ 语文作文（中考题 · AI 批改） ============ */
+var ZW_TASKS=[
+ {
+  "id": 1,
+  "t": "《那一次，我真____》",
+  "tip": "半命题。先把题目补全，比如「真后悔」「真开心」「真勇敢」。写一件事，要有当时的动作、心里想的话。"
+ },
+ {
+  "id": 2,
+  "t": "《我的老师》",
+  "tip": "不要只写「她很好」。写一件她做的具体的事，让你记住她。"
+ },
+ {
+  "id": 3,
+  "t": "《我的一天》",
+  "tip": "按时间顺序写，挑两三个片段，不要从起床写到睡觉流水账。"
+ },
+ {
+  "id": 4,
+  "t": "《那盏灯》",
+  "tip": "灯可以是家里的，也可以是心里的。写清楚它为什么一直亮着。"
+ },
+ {
+  "id": 5,
+  "t": "《记一次难忘的活动》",
+  "tip": "活动过程写清楚，重点写一个最难忘的瞬间。"
+ },
+ {
+  "id": 6,
+  "t": "《我家的故事》",
+  "tip": "一个小故事就够，不要写成家谱。"
+ },
+ {
+  "id": 7,
+  "t": "《打开一扇门》",
+  "tip": "门可以是真的门，也可以是心里的门。"
+ },
+ {
+  "id": 8,
+  "t": "《最美的风景》",
+  "tip": "风景不只是山水，也可以是一个人、一件事。"
+ },
+ {
+  "id": 9,
+  "t": "《成长的足迹》",
+  "tip": "写一次「以前的我做不到，现在的我做到了」。"
+ },
+ {
+  "id": 10,
+  "t": "《夏日》",
+  "tip": "写夏天的声音、味道、温度，再写一个人或一件事。"
+ }
+];
+
+var zwState={task:null, text:"", scoring:false, result:null};
+
+function zwCount(t){ return String(t||"").replace(/\s/g,"").length; }
+
+function renderZwHome(){
+  const box=document.getElementById("zwHomeBody");
+  if(!box) return;
+  const done=(S.zw||[]).length;
+  box.innerHTML=
+    '<div class="wr-intro"><div class="wr-title">作文批改 · 中考题</div>'+
+      '<div class="wr-sub">写一篇 500 字左右的记叙文。交上去，按中考标准打分，再给三条能改的地方。'+
+      (done? '　已经写过 '+done+' 篇。':'')+'</div>'+
+    '</div>'+
+    '<div class="lv-group"><div class="lv-title">选一道</div>'+
+    ZW_TASKS.map(function(t){
+      return '<div class="lv-row"><div class="lv-main"><div class="lv-nm">'+esc(t.t)+'</div>'+
+        '<div class="lv-sub">'+esc(t.tip.slice(0,30))+'…</div></div>'+
+        '<button class="lv-btn solid" onclick="zwOpen('+t.id+')">写</button></div>';
+    }).join("")+
+    '</div>'+
+    ((S.zw||[]).length?
+      '<div class="lv-group"><div class="lv-title">最近写的</div>'+
+      (S.zw||[]).slice(-3).reverse().map(function(r){
+        return '<div class="lv-row"><div class="lv-main"><div class="lv-nm">'+esc(r.t)+'</div>'+
+          '<div class="lv-sub">'+(r.n||0)+' 字</div></div>'+
+          '<span class="lv-btn" style="pointer-events:none">'+(r.score||0)+' 分</span></div>';
+      }).join("")+'</div>':'');
+}
+
+function zwOpen(id){
+  const t=ZW_TASKS.filter(function(x){ return x.id===id; })[0];
+  if(!t) return;
+  zwState={task:t, text:"", scoring:false, result:null};
+  go("zw");
+  renderZwWrite();
+}
+
+function renderZwWrite(){
+  const st=zwState, t=st.task;
+  if(!t) return;
+  const n=zwCount(st.text||"");
+  document.getElementById("zwWriteBody").innerHTML=
+    '<div class="wr-q">'+
+      '<div class="wr-qtag">中考作文 · 不少于 500 字</div>'+
+      '<div class="wr-qt">'+esc(t.t)+'</div>'+
+      '<div class="wr-tip">'+esc(t.tip)+'</div>'+
+    '</div>'+
+    '<textarea class="wr-input" id="zwInput" rows="12" placeholder="在这里写……">'+esc(st.text||"")+'</textarea>'+
+    '<div class="wr-count" id="zwCount">'+n+' 字</div>'+
+    '<div class="act"><button class="mini-btn solid" onclick="zwSubmit()" id="zwBtn">'+
+      (st.scoring?"正在批…":"交上去看看")+'</button>'+
+      '<button class="mini-btn" onclick="go(\'zwhome\')">换一道</button></div>'+
+    '<div id="zwResult"></div>';
+  const ta=document.getElementById("zwInput");
+  if(ta){
+    ta.addEventListener("input", function(){
+      zwState.text=ta.value;
+      const c=document.getElementById("zwCount");
+      if(c) c.textContent=zwCount(ta.value)+" 字";
+    });
+  }
+  if(st.result) renderZwResult();
+}
+
+function zwSubmit(){
+  const st=zwState;
+  if(st.scoring) return;
+  const ta=document.getElementById("zwInput");
+  if(ta && ta.value && ta.value.trim()) st.text=ta.value;
+  const txt=(st.text||"").trim();
+  const n=zwCount(txt);
+  if(n<200){ toast("太短了，先写够 200 字"); return; }
+  if(!aiReady()){ toast("要联网才能批改"); return; }
+  st.scoring=true;
+  const btn=document.getElementById("zwBtn");
+  if(btn){ btn.disabled=true; btn.textContent="正在批…"; }
+
+  const prompt=
+    "你是一位初中语文老师，正在批改一篇初一学生的作文。请按中考作文的通用标准打分，满分 60 分。\n\n"+
+    "【题目】"+st.task.t+"\n【提示】"+st.task.tip+"\n\n"+
+    "【作文】\n"+txt+"\n\n"+
+    "【评分要求】\n"+
+    "· 内容：中心是否明确，材料是不是具体的事，有没有真情实感\n"+
+    "· 结构：条理是否清楚，详略是否得当，开头结尾怎么样\n"+
+    "· 语言：通顺吗，有没有用词重复、口语化太多、病句\n"+
+    "· 总分按 60 分制，扣分要有依据，不要一律给高分\n"+
+    "· 指出两处写得好的地方（引用原句）\n"+
+    "· 指出三处最该改的地方，要具体到哪一句、怎么改\n"+
+    "· 评语用中文，直接说问题，不要客套话\n\n"+
+    '【输出】只输出一个 JSON 对象：'+
+    '{"score":总分,"level":"一类/二类/三类","content":"内容评语","structure":"结构评语",'+
+    '"language":"语言评语","good":["好的地方1","好的地方2"],"fixes":["改法1","改法2","改法3"]}';
+
+  chatPost("writing", JSON.stringify({
+    model:"deepseek-chat", temperature:0.4, max_tokens:1200,
+    response_format:{type:"json_object"},
+    messages:[{role:"system",content:"你只输出一个 JSON 对象。"},
+              {role:"user",content:prompt}]
+  }), function(res){
+    st.scoring=false;
+    if(btn){ btn.disabled=false; btn.textContent="交上去看看"; }
+    let r=null;
+    try{ r=JSON.parse(res.choices[0].message.content); }catch(e){}
+    if(!r || typeof r.score!=="number"){
+      toast("批改没成功，再试一次");
+      return;
+    }
+    st.result=r;
+    S.zw=S.zw||[];
+    S.zw.push({t:st.task.t.slice(0,12), score:r.score, n:n, at:Date.now()});
+    if(S.zw.length>60) S.zw=S.zw.slice(-60);
+    save();
+    renderZwResult();
+  });
+}
+
+function renderZwResult(){
+  const st=zwState, r=st.result;
+  if(!r) return;
+  const box=document.getElementById("zwResult");
+  if(!box) return;
+  const rows=[["内容","content"],["结构","structure"],["语言","language"]];
+  box.innerHTML=
+    '<div class="wr-score">'+
+      '<div class="wr-big">'+r.score+'</div>'+
+      '<div class="wr-unit">总分 / 60 · '+(r.level||"")+'</div>'+
+    '</div>'+
+    '<div class="wr-dims">'+rows.map(function(x){
+      return '<div class="wr-dim"><div class="wr-dh"><span>'+x[0]+'</span></div>'+
+        '<div class="wr-dn">'+esc(r[x[1]]||"")+'</div></div>';
+    }).join("")+'</div>'+
+    (r.good&&r.good.length?
+      '<div class="wr-fix"><div class="wr-fh">写得好的地方</div>'+
+        r.good.map(function(g,i){
+          return '<div class="wr-fi"><span class="wr-fn">✓</span><span>'+esc(g)+'</span></div>';
+        }).join("")+'</div>':'')+
+    (r.fixes&&r.fixes.length?
+      '<div class="wr-fix"><div class="wr-fh">最该改的三处</div>'+
+        r.fixes.map(function(f,i){
+          return '<div class="wr-fi"><span class="wr-fn">'+(i+1)+'</span><span>'+esc(f)+'</span></div>';
+        }).join("")+'</div>':'');
+}
+
 /* ============ 雅思写作（四维评分） ============ */
 var WR_TASKS=[
   {id:1, ty:2, t:"有些人认为中学生应该学一门实用技能（比如做饭、修东西），而不是只学课本知识。你同意还是不同意？",
@@ -3862,6 +4083,139 @@ function renderWrResult(){
         r.fixes.map(function(f,i){
           return '<div class="wr-fi"><span class="wr-fn">'+(i+1)+'</span><span>'+esc(f)+'</span></div>';
         }).join("")+'</div>':'');
+}
+
+
+/* ============ 英语听力 ============ */
+var listenState={set:null, i:0, pick:null, answered:false, done:false, right:0, tries:0};
+
+function renderListenHome(){
+  const box=document.getElementById("listenHomeBody");
+  if(!box) return;
+  const list=window.ZXLISTEN||[];
+  const log=(S.listen||[]).filter(function(x){return x.right!==undefined;}).slice(-3).reverse();
+  let html='<div class="wr-intro"><div class="wr-title">英语听力 · 听句子</div>'+
+    '<div class="wr-sub">'+list.length+' 组，每组 '+((list[0]||{q:[]}).q.length)+' 题。放一句，听懂了就选。</div></div>';
+  html+='<div class="lv-group"><div class="lv-title">选一组</div>';
+  list.forEach(function(x){
+    html+='<div class="lv-row"><div class="lv-main"><div class="lv-nm">'+esc(x.u)+'</div>'+
+      '<div class="lv-sub">'+esc(x.c||"")+'　'+x.q.length+' 题</div></div>'+
+      '<button class="lv-btn solid" onclick="listenOpen('+x.id+')">听</button></div>';
+  });
+  html+='</div>';
+  if(log.length){
+    html+='<div class="lv-group"><div class="lv-title">最近听的</div>'+
+      log.map(function(x){
+        return '<div class="lv-row"><div class="lv-main"><div class="lv-nm">'+esc(x.u)+'</div>'+
+          '<div class="lv-sub">答对 '+x.right+' / '+x.total+'</div></div>'+
+          '<span class="lv-btn" style="pointer-events:none">'+Math.round(x.right/x.total*100)+'%</span></div>';
+      }).join("")+'</div>';
+  }
+  box.innerHTML=html;
+}
+
+function listenOpen(id){
+  const set=(window.ZXLISTEN||[]).filter(function(x){ return x.id===id; })[0];
+  if(!set) return;
+  listenState={set:set, i:0, pick:null, answered:false, done:false, right:0, tries:0};
+  go("listen");
+  renderListen();
+}
+
+function renderListen(){
+  const st=listenState, set=st.set;
+  const body=document.getElementById("listenBody");
+  if(!body) return;
+  if(!set) return;
+  if(st.done){ renderListenResult(); return; }
+  const q=set.q[st.i];
+  body.innerHTML=
+    '<div class="wr-intro"><div class="wr-title">'+esc(set.u)+'</div>'+
+      '<div class="wr-sub">'+esc(set.c||"")+'　'+(st.i+1)+' / '+set.q.length+'</div></div>'+
+    '<div class="lv-row" style="margin-top:16px">'+
+      '<div class="lv-main"><div class="lv-nm">听这一句</div>'+
+      '<div class="lv-sub">可重听，也可以慢放</div></div>'+
+      '<button class="lv-btn solid" onclick="listenPlay(false)">🔊 听</button>'+
+      '<button class="lv-btn" onclick="listenPlay(true)">🐢 慢</button>'+
+    '</div>'+
+    '<div style="margin-top:16px"><div class="lv-title" style="font-size:15px;font-weight:600;margin-bottom:8px">'
+      +esc(q.q)+'</div>'+
+    '<div id="listenOpts">'+
+      q.o.map(function(o,i){
+        const k="ABCD"[i];
+        const on = st.pick===k;
+        let cls="rd-opt"+(on?" on":"");
+        if(st.answered){
+          if(k===q.a) cls+=" right";
+          else if(on) cls+=" wrong";
+        }
+        return '<button class="'+cls+'" style="display:block;width:100%;margin-bottom:8px;text-align:left" '+
+          'onclick="listenPick(\''+k+'\')">'+k+'. '+esc(o)+'</button>';
+      }).join("")+
+    '</div></div>'+
+    (st.answered
+      ? '<div class="verdict '+(st.pick===q.a?"ok":"no")+'" style="margin-top:12px">'+
+          (st.pick===q.a
+            ? '✅ 对了。原文：<b>'+esc(q.say)+'</b>'
+            : '❌ 不对。正确答案：<b>'+esc(q.a)+'</b>　原文：<b>'+esc(q.say)+'</b>')+
+          '<div class="diag-line">'+esc(q.why||"")+'</div>'+
+        '</div>'
+      : '')+
+    '<div class="act" style="margin-top:16px">'+
+      (st.answered
+        ? '<button class="mini-btn solid" onclick="listenNext()">'+(st.i+1>=set.q.length?"看结果":"下一题")+'</button>'
+        : '<button class="mini-btn" onclick="listenSkip()">先跳过</button>')+
+      '<button class="mini-btn" onclick="go(\'listenhome\')">换一组</button>'+
+    '</div>';
+  body.scrollTop=0;
+}
+
+function listenPlay(slow){
+  const q=listenState.set.q[listenState.i];
+  if(!q) return;
+  if(slow){
+    if(typeof NativeTTS!=="undefined" && NativeTTS && NativeTTS.speakSlow){ NativeTTS.speakSlow(q.say); return; }
+  }
+  if(typeof speakSmart==="function"){ speakSmart(q.say, null, !!slow); return; }
+  if(window.NativeTTS && NativeTTS.speak) NativeTTS.speak(q.say);
+}
+function listenPick(k){
+  const st=listenState;
+  if(st.answered) return;
+  st.pick=k; st.answered=true; st.tries++;
+  if(k===st.set.q[st.i].a) st.right++;
+  renderListen();
+}
+function listenSkip(){ listenState.pick=null; listenState.answered=true; listenState.pick=""; renderListen(); }
+function listenNext(){
+  const st=listenState;
+  st.i++;
+  st.pick=null; st.answered=false;
+  if(st.i>=st.set.q.length){ st.done=true; renderListenResult(); return; }
+  renderListen();
+}
+function renderListenResult(){
+  const st=listenState, set=st.set;
+  const total=set.q.length, right=st.right;
+  const pct=Math.round(right/total*100);
+  S.listen=S.listen||[];
+  S.listen.push({id:set.id, u:set.u, right:right, total:total, at:Date.now()});
+  if(S.listen.length>50) S.listen=S.listen.slice(-50);
+  save();
+  const body=document.getElementById("listenBody");
+  body.innerHTML=
+    '<div class="reveal"><div class="rv-big" style="color:'+(pct>=60?"#5E7A60":"#B06A6A")+'">'+
+      right+' / '+total+'</div><div class="rv-unit">'+pct+'%</div></div>'+
+    '<div class="rd-qs">'+set.q.map(function(q,i){
+      return '<div class="rd-q">'+
+        '<div class="rd-qt"><b>'+(i+1)+'.</b> '+esc(q.q)+'</div>'+
+        '<div class="rd-ans">原文：'+esc(q.say)+'</div>'+
+        '<div class="rd-why">'+(q.why?esc(q.why):"")+'　答案：'+esc(q.a)+'. '+esc(q.o["ABCD".indexOf(q.a)]||"")+'</div>'+
+        '</div>';
+    }).join("")+'</div>'+
+    '<div class="act"><button class="mini-btn solid" onclick="listenOpen('+set.id+')">再听一遍</button>'+
+    '<button class="mini-btn" onclick="go(\'listenhome\')">换一组</button></div>';
+  body.scrollTop=0;
 }
 
 /* ============ 雅思同义替换（阅读 376 / 听力 179） ============ */
@@ -4548,7 +4902,10 @@ function renderTabLearn(){
     if(enUnits.indexOf(t.c)<0) enUnits.push(t.c);
   });
   if(enUnits.length){
-    html+='<div class="lv-group"><div class="lv-title">英语 · 译林版</div>';
+    html+='<div class="lv-group"><div class="lv-title">英语 · 译林版</div>'+
+      '<div class="lv-row"><div class="lv-main"><div class="lv-nm">英语听力</div>'+
+      '<div class="lv-sub">'+((window.ZXLISTEN||[]).length)+' 组 · 40 题 · 能重听能慢放</div></div>'+
+      '<button class="lv-btn solid" onclick="go(\'listenhome\')">听</button></div>';
     enUnits.slice(0,8).forEach(function(u){
       const n=(ZX.bank||[]).filter(function(b){
         const t=byId[b.t]; return t && t.c===u;
@@ -4573,6 +4930,9 @@ function renderTabLearn(){
     '<div class="lv-row"><div class="lv-main"><div class="lv-nm">雅思阅读</div>'+
     '<div class="lv-sub">'+ZXREAD.length+' 篇短文 · 每篇 5 题</div></div>'+
     '<button class="lv-btn solid" onclick="go(\'rdhome\')">读</button></div>'+
+    '<div class="lv-row"><div class="lv-main"><div class="lv-nm">作文批改</div>'+
+    '<div class="lv-sub">10 道中考题 · AI 打分 · 三条改法</div></div>'+
+    '<button class="lv-btn solid" onclick="go(\'zwhome\')">写</button></div>'+
     '<div class="lv-row"><div class="lv-main"><div class="lv-nm">雅思写作</div>'+
     '<div class="lv-sub">20 道题 · 四维评分 · 给三条改法</div></div>'+
     '<button class="lv-btn solid" onclick="go(\'wrhome\')">写</button></div>'+
