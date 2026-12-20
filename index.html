@@ -3554,6 +3554,20 @@ function renderRdResult(){
 }
 
 
+
+/* 打乱选项：改 q.o 和 q.a，防止「答案永远是 A」 */
+function shuffleOptions(q){
+  if(!q || !q.o || q.o.length<2 || !q.a) return;
+  const idx="ABCD".indexOf(q.a);
+  if(idx<0 || idx>=q.o.length) return;
+  const right=q.o[idx], arr=q.o.slice();
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+  q.o=arr; q.a="ABCD"[arr.indexOf(right)];
+}
+function shuffleSetOptions(list){
+  (list||[]).forEach(function(q){ if(q.ty==="mc") shuffleOptions(q); });
+}
+
 /* ============ 语文阅读（现代文 + 文言文） ============ */
 var cnRdState={art:null, ans:{}, submitted:false};
 
@@ -3600,6 +3614,7 @@ function renderCnRdHome(){
 function cnRdOpen(id){
   const a=(window.ZXCNREAD||[]).filter(function(x){ return x.id===id; })[0];
   if(!a) return;
+  shuffleSetOptions(a.q);
   cnRdState={art:a, ans:{}, submitted:false};
   go("cnrd");
   renderCnRd();
@@ -4117,6 +4132,7 @@ function renderListenHome(){
 function listenOpen(id){
   const set=(window.ZXLISTEN||[]).filter(function(x){ return x.id===id; })[0];
   if(!set) return;
+  set.q.forEach(function(q){ shuffleOptions(q); });
   listenState={set:set, i:0, pick:null, answered:false, done:false, right:0, tries:0};
   go("listen");
   renderListen();
