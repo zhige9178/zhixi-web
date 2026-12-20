@@ -1161,6 +1161,7 @@ input,textarea,select{font-size:16px}
       <button class="btn-primary" id="submitBtn" onclick="submitAnswer()">对一下</button>
       <button class="btn-ghost" id="dunnoBtn" onclick="openStep(2)">这题我不会</button>
       <button class="btn-ghost" id="bookBtn" onclick="openBookOfQ()">看课本</button>
+      <button class="btn-ghost" id="examEndBtn" onclick="examAskSubmit()" hidden>交卷</button>
     </div>
   </section>
 
@@ -1277,6 +1278,12 @@ input,textarea,select{font-size:16px}
     <h1>家长设置</h1>
     <p class="muted">这些她看不到。改 PIN 前请记住新密码。</p>
     <div id="parentBody" style="margin-top:16px"></div>
+  </section>
+
+  <section class="screen" id="s-examhome">
+    <h1>考试</h1>
+    <p class="muted">按单元、期中、期末出一张卷，限时，交卷给分。</p>
+    <div id="examHomeBody" style="margin-top:16px"></div>
   </section>
 
   <section class="screen" id="s-peak">
@@ -1828,6 +1835,7 @@ var RENDERERS={
   pool: renderPool,
   learn: renderLearn,
   peak: renderPeak,
+  examhome: renderExamHome,
   parent: renderParent,
   talk: renderTalk,
   plug: renderPlugins,
@@ -1862,6 +1870,7 @@ function stopPageTimers(name){
   if(name!=="chat" && typeof chatTimer!=="undefined" && chatTimer) stopChatTimer();
   if(name!=="quiz" && typeof watchStop==="function") watchStop();
   if(name!=="peak" && typeof stopPeakTimer==="function") stopPeakTimer();
+  if(name!=="quiz" && typeof examTimer!=="undefined" && examTimer) stopExamTimer();
 }
 
 /* ⑤ 唯一的入口：只做导航，其余全部分派出去 */
@@ -4516,7 +4525,11 @@ function renderTabLearn(){
   if(h) h.textContent="当前难度：" + QZ_LEVELS[lv].n + "（" + QZ_LEVELS[lv].desc + "）· 每组 10 题，对 8 道领抽奖";
   const box=document.getElementById("tabLearnBody");
   const chs=chapList();
-  let html='<div class="lv-group"><div class="lv-title">数学 · 苏科版</div>';
+  let html='<div class="lv-group"><div class="lv-title">考试</div>'+
+    '<div class="lv-row"><div class="lv-main"><div class="lv-nm">考试卷</div>'+
+    '<div class="lv-sub">单元卷 · 期中卷 · 期末卷 · 限时给分</div></div>'+
+    '<button class="lv-btn solid" onclick="go(\'examhome\')">去考</button></div></div>';
+  html+='<div class="lv-group"><div class="lv-title">数学 · 苏科版</div>';
   chs.forEach(function(ch){
     const ids=topicIdsOf(ch);
     const done=doneInChapter(ch);
@@ -6146,6 +6159,176 @@ function peakFinish(timeout){
     '</div>');
 }
 
+
+/* ============ 考试卷（单元 / 期中 / 期末） ============ */
+var EXAM_KIND={
+  unit:  {n:10, min:12, name:"单元卷"},
+  mid:   {n:20, min:25, name:"期中卷"},
+  final: {n:25, min:35, name:"期末卷"}
+};
+var examTimer=null, examLeft=0, examLimit=0;
+
+function examPick(kind, ch, n){
+  const all=chapList();
+  let chs = kind==="unit" ? [ch]
+          : kind==="mid"   ? all.slice(0, Math.ceil(all.length/2))
+          : all;
+  if(!chs.length) return [];
+  let qs=[], per=Math.ceil(n/chs.length);
+  chs.forEach(function(c){
+    if(qs.length>=n) return;
+    const want=Math.min(per, n-qs.length);
+    if(want<=0) return;
+    qs = qs.concat(qzPick(c, want, false));
+  });
+  return qs.slice(0,n);
+}
+
+function examStart(kind, ch){
+  const def=EXAM_KIND[kind];
+  if(!def) return;
+  const cname=ch||"";
+  const label=curSubject()==="en"?"英语":curSubject()==="cn"?"语文":"数学";
+  const title=kind==="unit" ? (label+" · "+cname+" · 单元卷")
+            : kind==="mid"   ? (label+" · 期中卷")
+            : (label+" · 期末卷");
+  let qs=examPick(kind, cname, def.n);
+  if(!qs.length){ toast("这一块还没有题"); return; }
+  session={
+    exam:{kind:kind, title:title, ch:cname, total:qs.length, correct:0,
+          limit:def.min*60, wrongs:[], startedAt:Date.now()},
+    tasks:[{kind:"weak", tid:qs[0].t, name:title, label:"考试", qs:qs}],
+    ti:0, qi:0, learned:[], born:Date.now(), sessionMs:0, wrongStreak:0, suspect:0
+  };
+  closeSheet();
+  go("quiz");
+  loadQuestion();
+  startExamTimer(def.min*60);
+}
+
+function startExamTimer(sec){
+  stopExamTimer();
+  examLimit=sec; examLeft=sec;
+  paintExamTimer();
+  examTimer=setInterval(function(){
+    examLeft--;
+    paintExamTimer();
+    if(examLeft<=0){ stopExamTimer(); toast("时间到"); examFinish(true); }
+  },1000);
+  paintExamTimer();
+}
+function stopExamTimer(){ if(examTimer){ clearInterval(examTimer); examTimer=null; } }
+function paintExamTimer(){
+  const el=document.getElementById("peakTimer");
+  if(!el) return;
+  const m=Math.floor(Math.max(0,examLeft)/60), sec=Math.max(0,examLeft)%60;
+  el.textContent=m+":"+(sec<10?"0":"")+sec;
+  const bar=document.getElementById("peakBar");
+  if(bar) bar.style.width=Math.round(Math.max(0,examLeft)/Math.max(1,examLimit)*100)+"%";
+}
+
+function examMark(ok){
+  if(!session || !session.exam) return;
+  if(ok) session.exam.correct++;
+}
+function examRecordWrong(q, val){
+  if(!session || !session.exam) return;
+  session.exam.wrongs.push({q:q.id, v:String(val||"").slice(0,60)});
+}
+
+function examAskSubmit(){
+  if(!session || !session.exam) return;
+  const ex=session.exam;
+  const done=session.qi, left=ex.total-done;
+  openSheet(
+    '<h3>现在交卷？</h3>'+
+    '<p class="muted">已经做了 '+done+' 题，还有 '+left+' 题没做。</p>'+
+    '<div class="act">'+
+      '<button class="mini-btn solid" onclick="closeSheet();examFinish(false)">交卷</button>'+
+      '<button class="mini-btn" onclick="closeSheet()">接着做</button>'+
+    '</div>');
+}
+
+function examFinish(timeout){
+  stopExamTimer();
+  if(!session || !session.exam) return;
+  const ex=session.exam;
+  const pct=Math.round(ex.correct/Math.max(1,ex.total)*100);
+  const used=Math.round((Date.now()-ex.startedAt)/1000);
+  S.examLog=S.examLog||[];
+  S.examLog.push({t:ex.title, at:Date.now(), pct:pct, ok:ex.correct, n:ex.total, sec:used});
+  if(S.examLog.length>60) S.examLog=S.examLog.slice(-60);
+  save();
+  const passed=pct>=60;
+  let grade = pct>=85 ? "优秀" : pct>=70 ? "良好" : pct>=60 ? "及格" : "要补一补";
+  let wrongHtml="";
+  if(ex.wrongs.length){
+    const rows=ex.wrongs.slice(0,5).map(function(w){
+      const q=ZX.bank.filter(function(x){ return x.id===w.q; })[0];
+      return '<div class="pk-row" style="box-shadow:none;background:var(--surface)">'+
+        '<span class="k" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
+        esc((q?q.p:w.q).slice(0,28))+'</span><span class="v">'+esc(q?String(q.a):"")+'</span></div>';
+    }).join("");
+    wrongHtml='<div class="pk-tip" style="margin-top:12px">错了 '+ex.wrongs.length+' 道</div>'+rows;
+  }else if(!timeout){
+    wrongHtml='<div class="rv-pity">全对，没看见错题。</div>';
+  }
+  const sheet =
+    '<div class="tag '+(passed?"s4":"s2")+'">'+esc(ex.title)+'</div>'+
+    '<div class="reveal">'+
+      '<div class="rv-big" style="color:'+(passed?"#5E7A60":"#B06A6A")+'">'+pct+'%</div>'+
+      '<div class="rv-unit">'+grade+' · 答对 '+ex.correct+' / '+ex.total+((timeout)?"（时间到）":"")+'</div>'+
+    '</div>'+
+    '<div class="pk-row" style="box-shadow:none;background:var(--surface)">'+
+      '<span class="k">用时</span><span class="v">'+Math.floor(used/60)+' 分 '+(used%60)+' 秒</span></div>'+
+    wrongHtml+
+    '<div class="act">'+
+      '<button class="mini-btn solid" onclick="closeSheet();go(\'examhome\')">再考一份</button>'+
+      '<button class="mini-btn" onclick="closeSheet();go(\'wb\')">看错题本</button>'+
+      '<button class="mini-btn" onclick="closeSheet();go(\'home\')">回首页</button>'+
+    '</div>';
+  session.exam=null;
+  openSheet(sheet);
+}
+
+function renderExamHome(){
+  const box=document.getElementById("examHomeBody");
+  if(!box) return;
+  const sub=curSubject();
+  const label=sub==="en"?"英语":sub==="cn"?"语文":sub==="math"?"数学":"这门";
+  const chs=chapList();
+  if(!chs.length){
+    box.innerHTML='<div class="empty">这门现在还没有考试卷。</div>';
+    return;
+  }
+  let html='';
+  html+='<div class="lv-group"><div class="lv-title">大卷</div>'+
+    '<div class="lv-row"><div class="lv-main"><div class="lv-nm">期中卷</div>'+
+      '<div class="lv-sub">前半册 · '+EXAM_KIND.mid.n+' 题 · '+EXAM_KIND.mid.min+' 分钟</div></div>'+
+      '<button class="lv-btn solid" onclick="examStart(\'mid\')">开考</button></div>'+
+    '<div class="lv-row"><div class="lv-main"><div class="lv-nm">期末卷</div>'+
+      '<div class="lv-sub">全册 · '+EXAM_KIND.final.n+' 题 · '+EXAM_KIND.final.min+' 分钟</div></div>'+
+      '<button class="lv-btn solid" onclick="examStart(\'final\')">开考</button></div>'+
+    '</div>';
+  html+='<div class="lv-group"><div class="lv-title">单元卷 · '+label+'</div>';
+  chs.forEach(function(ch){
+    html+='<div class="lv-row"><div class="lv-main"><div class="lv-nm">'+esc(ch)+'</div>'+
+      '<div class="lv-sub">'+EXAM_KIND.unit.n+' 题 · '+EXAM_KIND.unit.min+' 分钟</div></div>'+
+      '<button class="lv-btn" onclick="examStart(\'unit\',\''+esc(ch)+'\')">考</button></div>';
+  });
+  html+='</div>';
+  const log=(S.examLog||[]).slice(-5).reverse();
+  if(log.length){
+    html+='<div class="lv-group"><div class="lv-title">最近考的</div>'+
+      log.map(function(r){
+        return '<div class="lv-row"><div class="lv-main"><div class="lv-nm">'+esc(r.t)+'</div>'+
+          '<div class="lv-sub">'+new Date(r.at).toLocaleDateString()+'　答对 '+r.ok+'/'+r.n+'</div></div>'+
+          '<span class="lv-btn" style="pointer-events:none">'+r.pct+'%</span></div>';
+      }).join("")+'</div>';
+  }
+  box.innerHTML=html;
+}
+
 /* ============ 小测试：一组 10 题，正确率 ≥80% 才发奖 ============ */
 var QZ_SIZE=10, QZ_PASS=0.8;
 
@@ -7622,10 +7805,12 @@ function loadQuestion(){
   const sc=(window.ZXSCENE||{})[q.id];
   document.getElementById("qmeta").textContent=
     `${t.label} · ${t.name}${sc?("　·　"+sc.src):""}　${session.qi+1}/${t.qs.length}`;
-  // 计时条只有巅峰赛才显示
+  // 计时条：巅峰赛或考试
   const tw=document.getElementById("peakTimerWrap");
-  if(tw){ tw.hidden = !(session && session.peak); }
-  if(!(session && session.peak)) stopPeakTimer();
+  const isExam=!!(session && session.exam);
+  if(!(session && session.peak)) stopPeakTimer();   // 它会把计时条藏起来
+  if(tw){ tw.hidden = !(session && (session.peak || session.exam)); }
+  if(isExam) paintExamTimer();
   const qp = sc ? sc.p : q.p;
   const qf = f_of(q);
   document.getElementById("qtext").innerHTML = (qf? drawFig(qf):"") + '<span>'+esc(cleanTone(qp))+'</span>';
@@ -7651,6 +7836,10 @@ function loadQuestion(){
   document.getElementById("submitBtn").disabled=false;
   document.getElementById("submitBtn").textContent = (q.ty==="s"? "交卷" : "对一下");
   document.getElementById("dunnoBtn").disabled=false;
+  const du=document.getElementById("dunnoBtn"), bk=document.getElementById("bookBtn"), ee=document.getElementById("examEndBtn");
+  if(du) du.hidden=isExam;
+  if(bk) bk.hidden=isExam;
+  if(ee) ee.hidden=!isExam;
   // 进度
   const total=session.tasks.reduce((a,x)=>a+x.qs.length,0);
   let done=0; for(let i=0;i<session.ti;i++) done+=session.tasks[i].qs.length; done+=session.qi;
@@ -7739,6 +7928,7 @@ function submitAnswer(){
 
 function finishQuestion(ok,suspect,val,ms){
   const t=curTask(), q=curQ();
+  const inExam=!!(session && session.exam);
   const v=document.getElementById("verdict");
   inp: document.getElementById("ansInput").disabled=true;
   document.getElementById("submitBtn").disabled=true;
@@ -7752,7 +7942,15 @@ function finishQuestion(ok,suspect,val,ms){
     wbMarkFixed(q.id);
     updateMastery(q.t,true,suspect,q.d);
     scheduleReview(q.t,true);
-    v.innerHTML='对了。'+memLine(memProgressSay(true, t.tid, beforeP));
+    v.innerHTML = inExam ? '对了。' : ('对了。'+memLine(memProgressSay(true, t.tid, beforeP)));
+  } else if(inExam){
+    // 考试中不透露答案
+    v.className="verdict no";
+    v.textContent="不对。先记下，交卷后再看。";
+    wbAdd(q, val);
+    updateMastery(q.t,false,suspect,q.d);
+    scheduleReview(q.t,false);
+    S.consec=0;
   } else {
     v.className="verdict no";
     let ansText=q.a;
@@ -7778,7 +7976,7 @@ function finishQuestion(ok,suspect,val,ms){
     scheduleReview(q.t,false);
     session.wrongStreak++;
     S.consec=0;
-    if(session.wrongStreak===3) setTimeout(checkFrustration, 400);
+    if(session.wrongStreak===3 && !inExam) setTimeout(checkFrustration, 400);
   }
   if(ok){
     session.wrongStreak=0;
@@ -7789,10 +7987,16 @@ function finishQuestion(ok,suspect,val,ms){
   S.log.push({t:t.tid,q:q.id,ok,ms,at:Date.now(),sus:suspect});
   qzMark(ok);
   peakMark(ok);
+  examMark(ok);
+  if(!ok) examRecordWrong(q, val);
   tutorAfter(ok);
   if(S.log.length>800) S.log=S.log.slice(-800);
   save();
-  setTimeout(()=>{ if(ok) nextQuestion(); else openStep(2); },ok?600:900);
+  if(inExam){
+    setTimeout(nextQuestion, ok?500:700);
+  } else {
+    setTimeout(()=>{ if(ok) nextQuestion(); else openStep(2); },ok?600:900);
+  }
 }
 
 function nextQuestion(){
@@ -7800,6 +8004,13 @@ function nextQuestion(){
   if(session && session.peak){
     session.qi++;
     if(session.qi>=session.peak.total){ peakFinish(false); return; }
+    loadQuestion();
+    return;
+  }
+  if(session && session.exam){
+    const ex=session.exam;
+    session.qi++;
+    if(session.qi>=ex.total){ examFinish(false); return; }
     loadQuestion();
     return;
   }
