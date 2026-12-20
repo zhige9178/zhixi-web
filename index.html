@@ -551,6 +551,9 @@ body.dark .rd-opt{border-color:rgba(244,241,238,.12)}
 .rd-fill{width:100%;min-height:44px;border-radius:11px;border:1.5px solid rgba(61,58,56,.1);
   background:var(--surface);color:var(--ink);font-size:15px;font-family:inherit;padding:0 14px}
 body.dark .rd-fill{border-color:rgba(244,241,238,.12)}
+
+textarea.rd-fill{min-height:88px;padding:10px 14px;line-height:1.7;resize:vertical;font-size:15px}
+
 .rd-ans{font-size:14px;color:var(--ink-2);line-height:1.7}
 .rd-ans b{color:var(--ink)}
 .rd-why{margin-top:8px;padding:9px 12px;border-radius:10px;background:rgba(94,122,96,.1);
@@ -1219,6 +1222,16 @@ input,textarea,select{font-size:16px}
     <div id="rdBody"></div>
   </section>
 
+  <section class="screen" id="s-cnrdhome">
+    <h1>语文阅读</h1>
+    <p class="muted">读一篇，做 4 道题。</p>
+    <div id="cnRdHomeBody" style="margin-top:16px"></div>
+  </section>
+
+  <section class="screen" id="s-cnrd">
+    <div id="cnRdBody"></div>
+  </section>
+
   <section class="screen" id="s-wrhome">
     <h1>雅思写作</h1>
     <p class="muted">写一篇，按四个维度打分。</p>
@@ -1532,6 +1545,7 @@ input,textarea,select{font-size:16px}
 <script src="steps.js"></script>
 <script src="syn.js"></script>
 <script src="read.js"></script>
+<script src="cnread.js"></script>
 <script src="guides.js"></script>
 <script src="web-bridge.js"></script>
 <script>
@@ -1827,6 +1841,7 @@ var RENDERERS={
   chat: renderChat,
   wrhome: renderWrHome,
   rdhome: renderRdHome,
+  cnrdhome: renderCnRdHome,
   synhome: renderSynHome,
   tablearn: renderTabLearn,
   words: function(){ if(!wPool.length) pickLevel(wLevel); else renderWord(); },
@@ -3505,6 +3520,145 @@ function renderRdResult(){
   body.scrollTop=0;
 }
 
+
+/* ============ 语文阅读（现代文 + 文言文） ============ */
+var cnRdState={art:null, ans:{}, submitted:false};
+
+function cnrdNorm(t){
+  return String(t||"").trim().toLowerCase()
+    .replace(/[，。,.！!？?；;：:、"“”‘’（）()【】\[\]《》\s]/g, "");
+}
+function cnrdCheck(q, mine){
+  const m=String(mine||"").trim();
+  if(!m) return false;
+  if(q.ty==="mc") return m.toUpperCase()===String(q.a).toUpperCase();
+  if(q.ty==="fill"){
+    const nm=cnrdNorm(m), na=cnrdNorm(q.a);
+    if(nm===na) return true;
+    return (q.ans||[]).some(function(x){ return cnrdNorm(x)===nm; });
+  }
+  if(q.ty==="short"){
+    const kws=q.kw||[];
+    if(!kws.length) return false;
+    return kws.some(function(k){ return m.indexOf(k)>-1; });
+  }
+  return false;
+}
+
+function renderCnRdHome(){
+  const done=(S.cnrd||[]).length;
+  const box=document.getElementById("cnRdHomeBody");
+  if(!box) return;
+  const list=window.ZXCNREAD||[];
+  box.innerHTML=
+    '<div class="wr-intro"><div class="wr-title">语文阅读 · 篇章练习</div>'+
+      '<div class="wr-sub">'+list.length+' 篇，每篇 4 道题（选择 / 填空 / 简答）。'+
+      (done?'　做过 '+done+' 篇。':'')+'</div></div>'+
+    '<div class="lv-group"><div class="lv-title">选一篇</div>'+
+      list.map(function(a){
+        const g=a.g||"";
+        return '<div class="lv-row"><div class="lv-main"><div class="lv-nm">'+esc(a.t)+'</div>'+
+          '<div class="lv-sub">'+esc(a.tp||"")+'　'+(g?g+'　':'')+a.p.length+' 字　'+a.q.length+' 题</div></div>'+
+          '<button class="lv-btn solid" onclick="cnRdOpen('+a.id+')">读</button></div>';
+      }).join("")+
+    '</div>';
+}
+
+function cnRdOpen(id){
+  const a=(window.ZXCNREAD||[]).filter(function(x){ return x.id===id; })[0];
+  if(!a) return;
+  cnRdState={art:a, ans:{}, submitted:false};
+  go("cnrd");
+  renderCnRd();
+}
+
+function renderCnRd(){
+  const st=cnRdState, a=st.art;
+  if(!a) return;
+  const body=document.getElementById("cnRdBody");
+  if(!body) return;
+  if(st.submitted){ renderCnRdResult(); return; }
+  body.innerHTML=
+    '<div class="rd-title">'+esc(a.t)+'</div>'+
+    '<div class="rd-passage">'+a.p.split(/\n\n+/).map(function(para){
+      return '<p>'+esc(para.trim())+'</p>';
+    }).join("")+'</div>'+
+    '<div class="rd-qs">'+a.q.map(function(q,i){
+      const k=i;
+      if(q.ty==="mc"){
+        return '<div class="rd-q"><div class="rd-qt"><b>'+(i+1)+'.</b> '+esc(q.q)+'</div>'+
+          '<div class="rd-opts col">'+
+          (q.o||[]).map(function(o,oi){
+            const letter="ABCD"[oi];
+            return '<button class="rd-opt'+(st.ans[k]===letter?" on":"")+'" onclick="cnRdPick('+k+',\''+letter+'\')">'+
+              letter+'. '+esc(o)+'</button>';
+          }).join("")+'</div></div>';
+      }
+      if(q.ty==="short"){
+        return '<div class="rd-q"><div class="rd-qt"><b>'+(i+1)+'.</b> '+esc(q.q)+'</div>'+
+          '<textarea class="rd-fill" id="cnRdFill'+k+'" rows="3" '+
+          'oninput="cnRdState.ans['+k+']=this.value" placeholder="用一句话回答">'+
+          esc(st.ans[k]||"")+'</textarea></div>';
+      }
+      return '<div class="rd-q"><div class="rd-qt"><b>'+(i+1)+'.</b> '+esc(q.q)+'</div>'+
+        '<input class="rd-fill" id="cnRdFill'+k+'" value="'+esc(st.ans[k]||"")+'" '+
+        'oninput="cnRdState.ans['+k+']=this.value" placeholder="照原文填" autocomplete="off"></div>';
+    }).join("")+'</div>'+
+    '<div class="act" style="margin-top:16px"><button class="mini-btn solid" onclick="cnRdSubmit()">交卷</button>'+
+    '<button class="mini-btn" onclick="go(\'cnrdhome\')">换一篇</button></div>';
+  body.scrollTop=0;
+}
+
+function cnRdPick(k, v){
+  cnRdState.ans[k]=v;
+  renderCnRd();
+}
+
+function cnRdSubmit(){
+  const st=cnRdState, a=st.art;
+  let empty=0;
+  a.q.forEach(function(q,i){ if(!String(st.ans[i]||"").trim()) empty++; });
+  if(empty){ toast("还有 "+empty+" 题没答"); return; }
+  let right=0;
+  a.q.forEach(function(q,i){
+    const ok=cnrdCheck(q, st.ans[i]);
+    q._ok=ok;
+    if(ok) right++;
+  });
+  st.right=right; st.submitted=true;
+  S.cnrd=S.cnrd||[];
+  S.cnrd.push({id:a.id, right:right, total:a.q.length, at:Date.now()});
+  if(S.cnrd.length>60) S.cnrd=S.cnrd.slice(-60);
+  save();
+  renderCnRdResult();
+}
+
+function renderCnRdResult(){
+  const st=cnRdState, a=st.art;
+  const body=document.getElementById("cnRdBody");
+  const qs=a.q;
+  const pct=Math.round((st.right||0)/qs.length*100);
+  const main=qs.filter(function(q){ return q.ty!=="short"; }).length;
+  const shortN=qs.length-main;
+  body.innerHTML=
+    '<div class="reveal"><div class="rv-big">'+(st.right||0)+' / '+qs.length+'</div>'+
+      '<div class="rv-unit">'+pct+'%</div></div>'+
+    (shortN? '<p class="muted" style="font-size:13px;text-align:center">简答题按关键词判，答到点就算对。</p>':'')+
+    '<div class="rd-qs">'+qs.map(function(q,i){
+      const mine=st.ans[i]||"";
+      const ok=q._ok;
+      return '<div class="rd-q '+(ok?"ok":"no")+'">'+
+        '<div class="rd-qt"><b>'+(i+1)+'.</b> '+esc(q.q)+'</div>'+
+        '<div class="rd-ans">你答：<b>'+esc(String(mine))+'</b>'+
+          (ok? '　<br>对。' : '　<br>参考答案：<b>'+esc(String(q.a))+'</b>')+'</div>'+
+        (q.why? '<div class="rd-why">'+esc(q.why)+'</div>':'')+
+        '</div>';
+    }).join("")+'</div>'+
+    '<div class="act"><button class="mini-btn solid" onclick="cnRdOpen('+a.id+')">再做一遍</button>'+
+    '<button class="mini-btn" onclick="go(\'cnrdhome\')">换一篇</button></div>';
+  body.scrollTop=0;
+}
+
 /* ============ 雅思写作（四维评分） ============ */
 var WR_TASKS=[
   {id:1, ty:2, t:"有些人认为中学生应该学一门实用技能（比如做饭、修东西），而不是只学课本知识。你同意还是不同意？",
@@ -4397,6 +4551,9 @@ function renderTabLearn(){
 
   // 语文
   html+='<div class="lv-group"><div class="lv-title">语文</div>'+
+    '<div class="lv-row"><div class="lv-main"><div class="lv-nm">语文阅读</div>'+
+    '<div class="lv-sub">'+((window.ZXCNREAD||[]).length)+' 篇 · 现代文 + 文言文</div></div>'+
+    '<button class="lv-btn solid" onclick="go(\'cnrdhome\')">读</button></div>'+
     '<div class="lv-row"><div class="lv-main"><div class="lv-nm">课文朗读</div>'+
     '<div class="lv-sub">'+((window.ZXWEN||[]).length)+' 篇 · 有感情地念</div></div>'+
     '<button class="lv-btn solid" onclick="go(\'wen\')">去听</button></div>'+
