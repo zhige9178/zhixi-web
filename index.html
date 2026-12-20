@@ -1055,6 +1055,15 @@ body.dark .tag.s3{color:#E8C0A0}body.dark .tag.s4{color:#B4CCB6}
 .help-fab:active{transform:scale(.9)}
 .help-fab[hidden]{display:none}
 
+.ans-input.sol-input{min-height:140px;line-height:1.75;font-size:16px;resize:vertical;
+  font-family:inherit;display:block;width:100%}
+.sol-steps{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--surface);
+  font-size:14px;line-height:1.8}
+.sol-steps .k{font-size:12.5px;color:var(--ink-2);margin-bottom:6px}
+.sol-steps ol{margin:0;padding-left:20px}
+.sol-steps li{margin:3px 0}
+
+
 /* iOS 全屏适配 */
 html,body{overscroll-behavior:none;-webkit-overflow-scrolling:touch;height:100%}
 body{position:fixed;inset:0;overflow:hidden}
@@ -1139,6 +1148,9 @@ input,textarea,select{font-size:16px}
     <div class="answer-box">
       <input class="ans-input" id="ansInput" inputmode="text" autocomplete="off"
              autocapitalize="off" spellcheck="false" placeholder="写数字或中文都行，比如 负三、-3">
+      <textarea class="ans-input sol-input" id="solInput" hidden rows="6" autocomplete="off"
+             autocapitalize="off" spellcheck="false"
+             placeholder="写过程：一行一步，最后一行写答案"></textarea>
       <div id="choiceBox" hidden></div>
       <div class="verdict" id="verdict"></div>
     </div>
@@ -7464,18 +7476,23 @@ function loadQuestion(){
   const cb=document.getElementById("choiceBox");
   const sb=document.getElementById("submitBtn");
   inp.value=""; inp.disabled=false;
+  const sol=document.getElementById("solInput");
   if(q.ty==="c"){
-    inp.hidden=true; sb.hidden=true; cb.hidden=false;
+    inp.hidden=true; sb.hidden=true; cb.hidden=false; sol.hidden=true;
     cb.innerHTML=(q.o||[]).map(([k,t])=>
       `<button class="opt" data-k="${esc(k)}" onclick="pickChoice(this,'${esc(k)}')">
          <span class="key">${esc(k)}</span><span>${esc(t)}</span></button>`).join("");
+  } else if(q.ty==="s"){
+    inp.hidden=true; cb.hidden=true; sb.hidden=false; cb.innerHTML="";
+    sol.hidden=false; sol.value=""; sol.disabled=false;
+    sb.textContent="交卷";
   } else {
-    inp.hidden=false; sb.hidden=false; cb.hidden=true; cb.innerHTML="";
+    inp.hidden=false; sb.hidden=false; cb.hidden=true; cb.innerHTML=""; sol.hidden=true;
   }
   document.getElementById("verdict").textContent="";
   document.getElementById("verdict").className="verdict";
   document.getElementById("submitBtn").disabled=false;
-  document.getElementById("submitBtn").textContent="对一下";
+  document.getElementById("submitBtn").textContent = (q.ty==="s"? "交卷" : "对一下");
   document.getElementById("dunnoBtn").disabled=false;
   // 进度
   const total=session.tasks.reduce((a,x)=>a+x.qs.length,0);
@@ -7502,8 +7519,57 @@ function pickChoice(btn, key){
   finishQuestion(ok,suspect,key,ms);
 }
 
+
+/* ============ 解答题：写过程 ============ */
+function solFinalLines(text){
+  return String(text||"").split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean);
+}
+function solAnswerMatch(text, q){
+  const t=String(text||"").trim();
+  if(!t) return false;
+  const lines=solFinalLines(t);
+  const last=lines[lines.length-1]||"";
+  // ① 最后一行整体对得上
+  if(same(last, q.a)) return true;
+  // ② 最后一行 = 号后面
+  const m=last.match(/[=＝]\s*([^=＝]+)$/);
+  if(m && same(m[1], q.a)) return true;
+  // ③ 全文出现过答案（带边界）
+  const na=norm(q.a);
+  if(na){
+    const nt=norm(t);
+    let idx=nt.indexOf(na);
+    while(idx>-1){
+      const before=nt[idx-1]||"", after=nt[idx+na.length]||"";
+      if(!/[0-9.]/.test(before) && !/[0-9.]/.test(after)) return true;
+      idx=nt.indexOf(na, idx+1);
+    }
+  }
+  return false;
+}
+function submitSolution(){
+  const q=curQ(); if(!q) return;
+  const ta=document.getElementById("solInput");
+  const val=(ta.value||"").trim();
+  if(val.length<8){ toast("把过程写出来，最后一行写答案"); ta.focus(); return; }
+  const ms=Date.now()-qStart;
+  const ok=solAnswerMatch(val, q);
+  const suspect=ms<4000 && ok;
+  if(session){ session.times=session.times||[]; session.times.push(ms); }
+  finishQuestion(ok, suspect, val, ms);
+  // 显示标准过程
+  if(q.sol && q.sol.length){
+    const v=document.getElementById("verdict");
+    if(v){
+      v.innerHTML += '<div class="sol-steps"><div class="k">参考过程</div><ol>'+
+        q.sol.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ol></div>';
+    }
+  }
+}
+
 function submitAnswer(){
   if(!curQ()) return;
+  if(curQ().ty==="s") return submitSolution();
   const inp=document.getElementById("ansInput");
   const val=inp.value;
   if(!val.trim()){ inp.focus(); return; }
@@ -7758,6 +7824,8 @@ function consumeHint(){
 function retryQuestion(){
   closeSheet();
   document.getElementById("ansInput").disabled=false;
+  var __sol=document.getElementById("solInput");
+  if(__sol){ __sol.disabled=false; __sol.value=""; }
   document.getElementById("ansInput").values="";
   document.getElementById("ansInput").value="";
   document.getElementById("submitBtn").disabled=false;
@@ -7769,7 +7837,8 @@ function retryQuestion(){
     b.disabled=false; b.classList.remove("right","wrong");
   });
   qStart=Date.now();
-  if(curQ() && curQ().ty!=="c"){ try{ document.getElementById("ansInput").focus(); }catch(e){} }
+  if(curQ() && curQ().ty==="s"){ try{ document.getElementById("solInput").focus(); }catch(e){} }
+  else if(curQ() && curQ().ty!=="c"){ try{ document.getElementById("ansInput").focus(); }catch(e){} }
 }
 
 function forceNext(){ closeSheet(); nextQuestion(); }
