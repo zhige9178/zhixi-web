@@ -1,9 +1,9 @@
 /* 知隙 离线缓存 */
-var CACHE = "zhixi-v4";
+var CACHE = "zhixi-v5";
 var FILES = [
   "./index.html","./manifest.json",
   "./data.js","./words.js","./lessons.js","./scenes.js","./steps.js",
-  "./guides.js","./figs.js","./wen.js","./syn.js","./read.js","./cnread.js",
+  "./guides.js","./figs.js","./wen.js","./syn.js","./read.js","./cnread.js","./listen.js",
   "./web-bridge.js"
 ];
 
